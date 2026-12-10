@@ -1,0 +1,491 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{etoolbox}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setstretch{1.12}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\frenchspacing
+\AtBeginEnvironment{table}{\setstretch{1}}
+
+\title{\textbf{What Is a Manual Gearbox Worth?\\Evidence from 24,887 Online Car Auctions}}
+\author{Mohamed Jahouh}
+\date{December 2026\\[2pt]\small Working paper}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent I estimate the price premium for a manual gearbox using 24,887 cars sold at one online car auction platform from 2020 to 2025, 98\% of them in the US. Compared with automatics of the same model year, manuals sold for about 20\% more over the period. The premium rose after 2022, from 15.3\% to 22.3\% in 2025 when both cars must share a model year and a year of sale. A first estimate from a standard fixed-effects model showed the premium tripling, from 9\% to 30\%. A specification curve across 864 specifications exposed that result as an artifact: cars sold with only one gearbox tilted the premium's path without affecting its level. The corrected premium survives repeat-sales comparisons, condition signals from listing text, double machine learning and sensitivity analysis. A causal forest, tested out of sample, finds the premium largest on older, naturally aspirated cars and on models where most buyers chose the manual. These are associations: nothing randomizes the gearbox.
+
+\medskip
+\noindent\textbf{Keywords:} hedonic pricing, specification curve, repeat sales, double machine learning, causal forest, collector cars.
+\end{abstract}
+
+\section{Introduction}
+
+Car enthusiasts often advise buying a manual because it will hold its value. The advice is hard to test, because manuals and automatics are mostly different cars. A Mazda MX-5 is usually a manual and a Porsche Cayenne almost never is, so a raw comparison of prices mixes the gearbox with everything else that separates the two. Three problems follow.
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{Which cars are compared.} A valid comparison needs the same car with each gearbox.
+\item \textbf{Hidden condition.} Enthusiasts may look after their manuals better, and part of the premium would then be a premium for care.
+\item \textbf{Change over time.} The cars on sale change from year to year, so a rising premium could reflect a changing mix.
+\end{itemize}
+
+This paper takes each problem in turn, using 24,887 auction sales from one online platform between 2020 and 2025. It makes three points.
+
+First, the level of the premium is stable. Across six ways of choosing the comparison group, manuals sold for 17.7\% to 20.0\% more than automatics of the same model year.
+
+Second, the path of the premium is not what a standard model reports. My first estimate, a hedonic regression with one fixed effect per model year, showed the premium tripling from 9\% in 2020 to 30\% in 2025. A specification curve over 864 specifications traced that growth to one modelling choice. Model years sold with only one gearbox cannot show a premium, but their prices over time still enter the estimate of its path, and manual-only cars gained on automatic-only cars for reasons that need not involve the gearbox. Once a manual is compared only with automatics of the same model year sold in the same year, the premium rises from 15.3\% in 2022 to 22.3\% in 2025. The premium grew, but it did not triple. I document the error because the model that produced it is a common one and the check that caught it is cheap.
+
+Third, the premium is not the same for every car. A causal forest, evaluated on cars it did not see, puts it at 5.6\% for the fifth of cars with the lowest predicted premium and 36.8\% for the highest fifth. It is largest on cars of the 1990s and 2000s, on naturally aspirated engines, and on models where most auctions are manuals.
+
+Section~\ref{sec:data} describes the data and section~\ref{sec:method} the models. Section~\ref{sec:results} gives the main results and explains how the first estimate went wrong. Section~\ref{sec:condition} asks whether hidden condition could explain the premium, and section~\ref{sec:where} where the premium is large. Section~\ref{sec:limits} lists the limits and section~\ref{sec:conclusion} concludes. The methods are standard ones from the study of house and art prices: hedonic regression (Rosen 1974), repeat sales (Bailey, Muth and Nourse 1963), double machine learning (Chernozhukov et al.\ 2018), sensitivity analysis (Cinelli and Hazlett 2020; Oster 2019), specification curves (Simonsohn, Simmons and Nelson 2020) and causal forests (Athey, Tibshirani and Wager 2019).
+
+\section{Data}\label{sec:data}
+
+The data are auction results I collected from public listings on one online platform: 33,912 listings from mid-2020 to January 2026, 98\% in the US and 2\% in Canada. The platform is not named here, and the rows are not shared.
+
+The sample is 24,887 cars sold at auction from 2020 to 2025. It excludes post-auction deals, prices under \$1,000, and wrecks, projects, replicas and modified cars flagged by the cleaning pipeline. Prices are in US dollars and exclude the buyer's fee. Mileage, colour, reserve status, seller history and the time an auction ended are recorded for each car. 40.5\% of the cars are manuals. The median car is a model year 2006, has 72,100 miles and sold for \$16,750.
+
+Table~\ref{tab:sample} gives the sample by year of sale. The last three columns count the sales that identify the strictest comparison in section~\ref{sec:results}: cars in a model year that sold with both gearboxes in that year.
+
+\begin{table}[ht]
+\centering
+\caption{Sample by year of sale}\label{tab:sample}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & & \multicolumn{3}{c}{\shortstack{Model years sold with\\both gearboxes that year}} \\
+\cmidrule(lr){3-5}
+Year of sale & All sales & Sales & Manuals & Model years \\
+\midrule
+2020 & 1,062 & 91 & 49 & 31 \\
+2021 & 3,349 & 850 & 461 & 202 \\
+2022 & 3,962 & 968 & 497 & 217 \\
+2023 & 5,341 & 1,321 & 725 & 281 \\
+2024 & 5,407 & 1,525 & 822 & 325 \\
+2025 & 5,766 & 1,561 & 885 & 304 \\
+\midrule
+Total & 24,887 & 6,316 & 3,439 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A model-identity step groups listings into model families, using rules and a language model. Its test labels were produced by a language model and have not yet been checked by a person, so I quote no accuracy figure for it. Model families are used only in section~\ref{sec:where} and in one comparison in table~\ref{tab:path}. The main comparisons use the listing's own make, model and model year.
+
+The results describe one platform and mostly one country. They do not describe the European market.
+
+\section{Method}\label{sec:method}
+
+The first model is a hedonic regression (Rosen 1974) with fixed effects. For car $i$, sold in year $y(i)$ and quarter $q(i)$, in model year $c(i)$:
+\begin{equation}
+\log p_i = \alpha_{c(i)} + \gamma_{q(i)} + \sum_{t=2020}^{2025} \beta_t \, M_i \, \mathbf{1}[y(i)=t] + X_i'\delta + \varepsilon_i . \label{eq:first}
+\end{equation}
+Here $M_i$ is 1 for a manual. A model year is a make, model and model year together, such as a 2004 BMW M3, and $\alpha_{c}$ is one effect for each. $\gamma_q$ is an effect for the quarter of sale. The controls $X_i$ are mileage bands, colour, reserve status, seller type and auction timing. The premium in year $t$ is reported in percent, as $100\,(e^{\beta_t}-1)$. Its growth is the coefficient on $M_i \times (y(i)-2020)$ when a linear trend replaces the yearly terms, in log points (hundredths of a log unit) per year. Standard errors are clustered by model year.
+
+The stricter model replaces $\alpha_{c(i)}$ with one effect for each model year and year of sale:
+\begin{equation}
+\log p_i = \alpha_{c(i),\,y(i)} + \sum_{t=2020}^{2025} \beta_t \, M_i \, \mathbf{1}[y(i)=t] + X_i'\delta + \varepsilon_i . \label{eq:strict}
+\end{equation}
+A manual sold in 2025 is then compared only with automatics of the same model year also sold in 2025. Model years with a single gearbox in a given year contribute nothing to $\beta_t$.
+
+The fixed-effects models are estimated with pyfixest, and the double machine learning and causal forest models of sections~\ref{sec:condition} and~\ref{sec:where} with EconML and scikit-learn, all in Python.
+
+\section{Results}\label{sec:results}
+
+\subsection{The average holds and the path does not}
+
+Table~\ref{tab:path} gives the premium under each comparison.
+
+\begin{table}[ht]
+\centering
+\caption{Manual premium by year of sale (\%)}\label{tab:path}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.6cm}rrrrrrrr}
+\toprule
+Comparison & 2020 & 2021 & 2022 & 2023 & 2024 & 2025 & All years & Growth \\
+\midrule
+First estimate: all model years & 8.8 & 10.9 & 10.3 & 18.4 & 25.5 & 30.0 & 19.5 & 4.3 \\
+All model years, model family $\times$ quarter effects & 14.2 & 15.6 & 13.3 & 17.1 & 22.7 & 24.7 & 19.1 & 2.3 \\
+Model years sold with both gearboxes & 17.8 & 14.5 & 11.9 & 16.6 & 23.5 & 23.9 & 18.7 & 2.2 \\
+Same model year, same year of sale & 35.5 & 18.0 & 15.3 & 17.2 & 23.3 & 22.3 & 20.0 & 1.0 \\
+The same, condition signals held equal & 31.1 & 16.4 & 13.8 & 16.0 & 22.2 & 21.2 & 18.7 & 1.2 \\
+The same, no controls & 29.1 & 10.8 & 12.0 & 13.0 & 23.1 & 23.7 & 17.7 & 2.8 \\
+\midrule
+\textit{Sales behind the same-year comparison} & \textit{91} & \textit{850} & \textit{968} & \textit{1,321} & \textit{1,525} & \textit{1,561} & & \\
+\bottomrule
+\multicolumn{9}{l}{\footnotesize Growth is in log points per year.}
+\end{tabular}
+\end{table}
+
+The all-years premium barely moves: 17.7\% to 20.0\%. The first row's path is the outlier. It starts lower and ends higher than every comparison based on cars sold with both gearboxes.
+
+The 2020 column cannot support a claim either way. It covers half a year, and only 91 sales in 31 model years have both gearboxes sold that year: the same-year estimate is 35.5\%, with a 95\% interval of 17.6 to 56.2.
+
+From 2022 the evidence is better. The same-year premium goes from 15.3\% (11.5 to 19.2) to 22.3\% (17.6 to 27.2). Growth from 2021 on is 1.49 log points a year (0.18 to 2.79), against 4.55 (3.80 to 5.31) for the first estimate and 2.69 (1.64 to 3.74) for model years sold with both gearboxes. On a fixed set of 299 model years sold with both gearboxes in 2020--22 and again in 2023--25, compared within each period, the premium goes from 15.8\% (12.7 to 19.0) to 23.3\% (20.0 to 26.7), a rise of 6.3 log points (se 1.75).
+
+\subsection{How the first estimate went wrong}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1-premium-path.png}
+\caption{Left: the premium by year of sale under three comparisons, with 95\% intervals. Right: manual-only against automatic-only cars, relative to 2020.}\label{fig:path}
+\end{figure}
+
+A model year sold with one gearbox cannot show a premium, because its fixed effect absorbs the level. Its prices over time still load on the manual $\times$ year terms of equation~\eqref{eq:first}. So the first model's path partly compares manual-only cars with automatic-only cars, which measures the gearbox only if those cars would otherwise have moved together.
+
+They did not. Manual-only model years average model year 2001, and automatic-only model years 2009. On those cars alone, manual-only cars gained 34.4\% on automatic-only cars from 2020 to 2025 (24.6 to 44.9), as the right panel of figure~\ref{fig:path} shows. These cars are 12,063 of the 22,643 sales in the first model, 53\%.
+
+A simulation in the project's tests confirms the mechanism. It builds 150 model years sold with both gearboxes, 150 manual-only and 150 automatic-only, with a constant 20\% premium, and lets the manual-only cars gain 6 log points a year on the rest. The first model recovers the level and reports growth that does not exist, while the stricter comparisons recover a flat 20\%.
+
+\subsection{The specification curve that exposed it}
+
+A specification curve (Simonsohn, Simmons and Nelson 2020) estimates every combination of the reasonable modelling choices. I fixed a grid of five choices before running it: sample (4 options), comparison (6), mileage control (3), other controls (3) and sample restriction (4). That gives 864 specifications. Table~\ref{tab:choices} in the appendix lists every option, and the repository holds the full results. Figure~\ref{fig:spec} plots the growth estimate from each one.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig2-spec-curve-growth.png}
+\caption{Growth of the premium across the 864 specifications, sorted by estimate, with the choices behind each one. The same-year comparisons cluster at the low end.}\label{fig:spec}
+\end{figure}
+
+The 2025 premium was above zero in every specification, with a median of 26.5\% and a range of 13.1\% to 35.7\%. The first estimate of 30.0\% was higher than 81\% of them. But the curve split on one choice, as table~\ref{tab:split} shows.
+
+\begin{table}[ht]
+\centering
+\caption{The specification curve by comparison}\label{tab:split}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.9cm}rrrrr}
+\toprule
+Comparison & Specs & \shortstack[r]{2025 premium,\\median} & \shortstack[r]{Growth,\\median} & \shortstack[r]{Growth interval\\above zero} & \shortstack[r]{2025 at least\\3 $\times$ 2020} \\
+\midrule
+Five comparisons across years of sale & 720 & 27.4\% & 4.62 & 100\% & 69\% \\
+Same model year, same year of sale & 144 & 19.1\% & 1.26 & 45\% & 0\% \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize Growth is in log points per year.}
+\end{tabular}
+\end{table}
+
+The 720 specifications share one assumption, so their agreement says nothing about whether it holds. After seeing this I ran the grid again, not planned in advance, keeping only comparison groups sold with both gearboxes. The 2025 premium then has a median of 20.8\% (range 12.4\% to 31.9\%) and growth a median of 2.25 log points. The 2025 premium reaches three times 2020's in 3\% of these specifications, against 58\% in the first run.
+
+\section{Is it hidden condition?}\label{sec:condition}
+
+\textbf{The same car sold twice.} A repeat-sales index (Bailey, Muth and Nourse 1963) compares a car with itself, so its specification and most of its condition drop out. On 348 resales at least 90 days apart, in model years sold with both gearboxes, automatics lost 24.7\% from 2022 to 2025 and manuals 7.5\%: a gap of 22.9\% (8.9 to 38.6). The hedonic model on the same model years gives $-$20.0\% and $-$11.4\%. Both methods show automatics falling further. Table~\ref{tab:repeat} in the appendix gives the index by year for all 680 resale pairs. Repeat sales still compare a resold manual with a resold automatic, which need not be similar cars.
+
+\textbf{What sellers write.} Each listing has a one-line description. I removed every phrase naming the gearbox and turned the rest into 17 condition signals, such as modifications, owners and service history (table~\ref{tab:signals} in the appendix). Manuals do not look better kept: within a model year they are less often called unmodified ($-$8.6 points) and one-owner ($-$4.9), and more often modified. Holding the signals equal moves the 2025 same-year premium from 22.3\% to 21.2\%. A partially linear double machine learning model (Chernozhukov et al.\ 2018), with the full text entering through cross-fitted ridge regressions, gives 20.8\% (16.4 to 25.3). On unmodified cars alone the premium is 24.8\% (16.8 to 33.4). The manuals' lead in condition did not grow as the premium rose: scored by the price their signals predict, manuals were 1.4\% ahead of automatics in 2022 and 0.9\% ahead in 2025.
+
+\textbf{How strong would a hidden factor have to be?} Table~\ref{tab:sens} applies Cinelli and Hazlett (2020) to the 2025 premium. A hidden factor as strong as all 17 signals together leaves 16.9\%, and one three times as strong leaves 8.5\%. To bring the premium to zero it would have to explain 10.8\% of the remaining variance of both gearbox and price. Oster's (2019) $\delta$ is 29, against a usual bar of 1.
+
+\begin{table}[ht]
+\centering
+\caption{Sensitivity of the 2025 premium to a hidden factor}\label{tab:sens}
+\small
+\begin{tabular}{lr}
+\toprule
+ & Premium in 2025 (95\% interval) \\
+\midrule
+Estimate with the 17 condition signals & 21.2\% \\
+Hidden factor as strong as all condition signals & 16.9\% (13.6 to 20.3) \\
+\quad twice as strong & 12.7\% (9.5 to 15.9) \\
+\quad three times as strong & 8.5\% (5.6 to 11.6) \\
+Hidden factor as strong as mileage & 17.6\% (14.8 to 20.6) \\
+\quad three times as strong & 10.8\% (9.7 to 12.0) \\
+Robustness value (premium to zero) & 10.8\% of residual variance \\
+Oster's $\delta$ & 29 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The intervals in table~\ref{tab:sens} use classical standard errors, which treat every sale as independent. Clustered by model year, the standard error of the 2025 premium is 1.3 times as large, so these intervals are too narrow by about that factor. The point estimates, the robustness value and $\delta$ do not depend on the standard errors.
+
+These signals are selling copy and almost never mention flaws, so they measure condition poorly. A better test needs full listings and photographs.
+
+\section{Where the premium is large}\label{sec:where}
+
+The average hides wide differences, so I estimated how the premium varies with an honest causal forest (Athey, Tibshirani and Wager 2019) on prices and gearboxes with the hedonic model partialled out (Nie and Wager 2021). It uses the 10,580 sales in 1,013 model years sold with both gearboxes. Each car's premium is predicted by a forest that never saw its model year. These are 2020 to 2025 averages, so they do not depend on the path in section~\ref{sec:results}.
+
+The differences hold up on cars the forest did not see. Using the generic machine learning tests of Chernozhukov, Demirer, Duflo and Fern\'andez-Val (2018), the heterogeneity loading is 1.52 (se 0.13). Those tests were designed for randomized experiments, so here they show that the forest's groups differ, not why. Table~\ref{tab:gates} and figure~\ref{fig:gates} compare the measured premium with the forest's prediction for each fifth of cars.
+
+\begin{table}[ht]
+\centering
+\caption{Measured premium by fifth of predicted premium}\label{tab:gates}
+\small
+\begin{tabular}{lrr}
+\toprule
+Fifth of predicted premium & Forest prediction (\%) & Measured premium, \% (95\% interval) \\
+\midrule
+Lowest fifth & 9.3 & 5.6 (3.1 to 8.1) \\
+Second & 17.0 & 16.0 (12.7 to 19.3) \\
+Third & 20.4 & 16.1 (12.1 to 20.2) \\
+Fourth & 23.6 & 27.7 (23.6 to 32.0) \\
+Highest fifth & 28.2 & 36.8 (31.2 to 42.6) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/fig3-gates.png}
+\caption{Measured premium for each fifth of predicted premium, against the forest's prediction.}\label{fig:gates}
+\end{figure}
+
+The forest's splits are driven mostly by the engine and the age of the car: its variable importance is 52\% for forced induction, 18\% for model year, 7\% for engine displacement and 6\% for mileage. Table~\ref{tab:groups} measures the premium directly within groups of cars. It is 28.9\% on cars of the 1990s and 24.3\% on those of the 2000s, against 9.3\% on cars from 2010 on. It is 22.4\% with a naturally aspirated engine against 13.4\% with a turbocharger or supercharger, and 9.5\% in the priciest fifth of model years against 18\% to 26\% in the other four. The groups overlap, since recent cars are more often turbocharged, so the table cannot separate age from engine.
+
+\begin{table}[!tp]
+\centering
+\caption{Manual premium by group of cars, 2020 to 2025}\label{tab:groups}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Group & Sales & Manuals & Premium, \% (95\% interval) \\
+\midrule
+\multicolumn{4}{l}{\textit{Price level of the model year (fifths)}} \\
+\quad Cheapest fifth & 2,155 & 1,343 & 18.2 (13.6 to 23.0) \\
+\quad Second & 2,097 & 1,229 & 26.0 (21.2 to 30.9) \\
+\quad Third & 2,099 & 1,226 & 21.4 (17.2 to 25.9) \\
+\quad Fourth & 2,131 & 1,075 & 21.7 (17.0 to 26.5) \\
+\quad Priciest fifth & 2,098 & 1,101 & 9.5 (6.2 to 12.9) \\
+\addlinespace
+\multicolumn{4}{l}{\textit{Share of the model's auctions that are manual}} \\
+\quad Under 20\% & 1,197 & 279 & 13.7 (5.6 to 22.4) \\
+\quad 20 to 40\% & 1,634 & 612 & 14.1 (9.7 to 18.7) \\
+\quad 40 to 60\% & 3,432 & 1,911 & 22.8 (19.5 to 26.2) \\
+\quad 60 to 80\% & 3,149 & 2,168 & 15.7 (12.5 to 18.9) \\
+\quad 80\% or more & 1,168 & 1,004 & 35.8 (26.6 to 45.7) \\
+\addlinespace
+\multicolumn{4}{l}{\textit{Model year}} \\
+\quad Before 1990 & 432 & 241 & 16.1 (5.0 to 28.4) \\
+\quad 1990s & 2,444 & 1,438 & 28.9 (23.2 to 34.9) \\
+\quad 2000s & 4,158 & 2,570 & 24.3 (21.0 to 27.7) \\
+\quad 2010 and later & 3,546 & 1,725 & 9.3 (7.2 to 11.5) \\
+\addlinespace
+\multicolumn{4}{l}{\textit{Driven wheels}} \\
+\quad Rear-wheel drive & 6,364 & 4,055 & 21.7 (19.1 to 24.3) \\
+\quad Front-wheel drive & 810 & 483 & 18.4 (12.4 to 24.7) \\
+\quad All-wheel drive & 3,395 & 1,434 & 14.8 (11.3 to 18.3) \\
+\addlinespace
+\multicolumn{4}{l}{\textit{Induction}} \\
+\quad Naturally aspirated & 6,861 & 4,125 & 22.4 (19.8 to 25.1) \\
+\quad Turbocharged or supercharged & 3,719 & 1,849 & 13.4 (11.0 to 15.9) \\
+\addlinespace
+\multicolumn{4}{l}{\textit{Origin of the make}} \\
+\quad German & 5,992 & 3,351 & 20.7 (18.1 to 23.4) \\
+\quad Japanese & 2,290 & 1,336 & 23.2 (18.5 to 28.2) \\
+\quad American & 1,696 & 944 & 9.6 (5.3 to 14.0) \\
+\quad British & 287 & 179 & 7.5 ($-$5.6 to 22.3) \\
+\quad Italian & 103 & 51 & 27.0 (9.9 to 46.9) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Rarer manuals do not carry a larger premium; the data show the reverse. Where under 20\% of a model's auctions are manuals the premium is 13.7\%, and where 80\% or more are manuals it is 35.8\%. My guess is that where the manual is what the car is about, as on an MX-5, the automatic is marked down, while on an X5 most buyers wanted the automatic anyway.
+
+\begin{figure}[!tp]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig4-by-model.png}
+\caption{Premium by model with empirical Bayes shrinkage: the twelve highest and eight lowest of the 27 models with at least 25 sales of each gearbox. Table~\ref{tab:models} lists all 27.}\label{fig:models}
+\end{figure}
+
+Per model, I shrink estimates toward the mean with empirical Bayes (a normal-normal model with the DerSimonian and Laird 1986 variance), so a model with few sales cannot top the list by luck. Figure~\ref{fig:models} shows the highest and lowest, and table~\ref{tab:models} in the appendix all 27. The precision-weighted mean of the 27 models is 15\%. It differs from the 20\% above because it weights models rather than sales and covers only these 27. They range from the BMW M5 at 36.7\% (25.8 to 48.5) and the Porsche Cayenne at 33.0\% (20.8 to 46.4) to the BMW M2 at 3.3\% ($-$0.9 to 7.7) and the Jeep Wrangler at 2.7\% ($-$4.5 to 10.5).
+
+The Cayenne's within-year figure mixes different versions, so I looked further after seeing the ranking. Against automatics of the same version, the 2008 to 2010 GTS sold for 122\% more (14 manuals, 14 automatics; 61 to 207 with HC3 standard errors) and the 2011 to 2014 base V6 for 104\% more (26 manuals, 6 automatics; 36 to 206). The samples are small and the comparison was chosen after seeing the data, so this is exploratory.
+
+\section{Limits}\label{sec:limits}
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{Associations, not causes.} The gearbox is not randomly assigned. A causal forest estimates differences under the assumption that the controls capture what matters; it cannot establish that they do.
+\item \textbf{One platform, mostly one country,} and only cars that sold or reached a final bid.
+\item \textbf{Condition is poorly measured,} as section~\ref{sec:condition} says.
+\item \textbf{The type of automatic is not recorded.} Good modern automatics may explain the small premium on recent cars. I have not tested that.
+\item \textbf{Same-year comparisons rest on fewer cars:} 6,316 sales, in a group that changes by year. The fixed set of model years addresses this and agrees.
+\item \textbf{Some choices came after seeing data.} The first specification curve was planned. The second run, the path comparisons and the Cayenne versions were not.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conclusion}
+
+On this platform a manual gearbox was worth about 20\% over 2020 to 2025, and that figure holds across comparison groups, repeat sales, condition signals and sensitivity analysis. The premium rose after 2022, by about seven percentage points on like-for-like cars. It did not triple.
+
+The gap between those two statements came from one modelling choice. A fixed effect per model year looks like a guarantee that only like is compared with like. It guarantees that for the level of the premium and not for its path, because cars sold with a single gearbox still inform how prices move over time. Two cheap checks would have caught this before publication: restricting the comparison to cells that contain both groups, and running a specification curve over the comparison itself. Agreement across many specifications was not evidence here, because 720 of the 864 shared the assumption that failed.
+
+For a buyer, the premium is largest on older, naturally aspirated cars and on models that are mostly bought as manuals, and small on recent cars. Whether it reflects the gearbox itself or something that travels with it remains open: the condition measures available here are weak, and the type of automatic is not recorded. Full listings, photographs and data from other platforms and countries are the natural next steps.
+
+\section*{Data and code}
+
+The repository that holds this paper also holds its figures and the full results of both specification curves. The pipeline, the analysis code and its tests, including one that checks the numbers in this paper against the aggregate tables, are in a private repository. The underlying rows are not shared. An earlier version of this analysis, including public posts, reported the 9\% to 30\% figures that section~\ref{sec:results} corrects.
+
+\section*{References}
+\begingroup
+\setlength{\parskip}{5pt}\small
+\hangindent=1.5em Athey, S., Tibshirani, J. and Wager, S. (2019). Generalized random forests. \textit{Annals of Statistics} 47(2).
+
+\hangindent=1.5em Bailey, M., Muth, R. and Nourse, H. (1963). A regression method for real estate price index construction. \textit{Journal of the American Statistical Association} 58(304).
+
+\hangindent=1.5em Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. \textit{Econometrics Journal} 21(1).
+
+\hangindent=1.5em Chernozhukov, V., Demirer, M., Duflo, E. and Fern\'andez-Val, I. (2018). Generic machine learning inference on heterogeneous treatment effects in randomized experiments. NBER Working Paper 24678.
+
+\hangindent=1.5em Cinelli, C. and Hazlett, C. (2020). Making sense of sensitivity: extending omitted variable bias. \textit{Journal of the Royal Statistical Society: Series B} 82(1).
+
+\hangindent=1.5em DerSimonian, R. and Laird, N. (1986). Meta-analysis in clinical trials. \textit{Controlled Clinical Trials} 7(3).
+
+\hangindent=1.5em Nie, X. and Wager, S. (2021). Quasi-oracle estimation of heterogeneous treatment effects. \textit{Biometrika} 108(2).
+
+\hangindent=1.5em Oster, E. (2019). Unobservable selection and coefficient stability: theory and evidence. \textit{Journal of Business \& Economic Statistics} 37(2).
+
+\hangindent=1.5em Rosen, S. (1974). Hedonic prices and implicit markets. \textit{Journal of Political Economy} 82(1).
+
+\hangindent=1.5em Simonsohn, U., Simmons, J. and Nelson, L. (2020). Specification curve analysis. \textit{Nature Human Behaviour} 4.
+
+\endgroup
+
+\clearpage
+\appendix
+\section*{Appendix}
+\setcounter{table}{0}
+\renewcommand{\thetable}{A\arabic{table}}
+
+\begin{table}[ht]
+\centering
+\caption{The specification grid: every option, with medians across the specifications that use it. Growth is in log points per year. Sales are those in the estimation sample; in the same-year comparison only model years sold with both gearboxes that year identify the premium.}\label{tab:choices}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Choice and option & Specs & \shortstack[r]{Median\\sales} & \shortstack[r]{2020 premium,\\median (\%)} & \shortstack[r]{2025 premium,\\median (\%)} & \shortstack[r]{Growth,\\median} \\
+\midrule
+\multicolumn{6}{l}{\textit{Sample}} \\
+\quad Sold at auction & 216 & 19,148 & 7.4 & 27.1 & 4.27 \\
+\quad Sold, with post-auction deals & 216 & 20,108 & 7.0 & 26.8 & 4.30 \\
+\quad Final bids, unsold cars included & 216 & 24,383 & 7.0 & 24.6 & 3.98 \\
+\quad Sold, reserve auctions only & 216 & 8,554 & 0.1 & 27.9 & 5.25 \\
+\addlinespace
+\multicolumn{6}{l}{\textit{Comparison}} \\
+\quad Same model and model year & 144 & 22,542 & 5.2 & 27.4 & 4.69 \\
+\quad Same model, model year separately & 144 & 24,067 & 7.6 & 26.6 & 4.14 \\
+\quad Same model year, sold the same year & 144 & 17,456 & 30.6 & 19.1 & 1.26 \\
+\quad Same model year and engine & 144 & 20,738 & 6.7 & 26.5 & 4.67 \\
+\quad Same model year and trim name & 144 & 19,883 & 3.5 & 28.9 & 5.11 \\
+\quad Same model year, engine and trim name & 144 & 18,704 & 4.1 & 27.8 & 4.95 \\
+\addlinespace
+\multicolumn{6}{l}{\textit{Mileage control}} \\
+\quad Mileage bands & 288 & 19,636 & 7.3 & 27.9 & 4.28 \\
+\quad Log mileage & 288 & 19,636 & 6.5 & 25.7 & 4.00 \\
+\quad No mileage control & 288 & 19,636 & 4.3 & 26.0 & 5.32 \\
+\addlinespace
+\multicolumn{6}{l}{\textit{Other controls}} \\
+\quad Listing controls & 288 & 19,636 & 6.1 & 26.3 & 4.30 \\
+\quad No other controls & 288 & 19,636 & 6.9 & 29.6 & 4.53 \\
+\quad Listing and condition controls & 288 & 19,636 & 5.9 & 24.7 & 4.17 \\
+\addlinespace
+\multicolumn{6}{l}{\textit{Restriction}} \\
+\quad All cars & 216 & 20,896 & 7.2 & 26.7 & 4.29 \\
+\quad Model years with 5+ sales & 216 & 17,308 & 7.6 & 27.2 & 4.53 \\
+\quad Gearbox swaps removed & 216 & 20,706 & 6.9 & 26.2 & 4.20 \\
+\quad Price at least \$5,000 & 216 & 20,410 & 2.9 & 26.0 & 4.40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Repeat-sales price index by gearbox, all 680 resale pairs (2020 = 100)}\label{tab:repeat}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Automatics} & \multicolumn{2}{c}{Manuals} & \multicolumn{2}{c}{Manual / automatic} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Year & Index & 95\% interval & Index & 95\% interval & Ratio & 95\% interval \\
+\midrule
+2020 & 100.0 & 100.0 to 100.0 & 100.0 & 100.0 to 100.0 & 100.0 & 100.0 to 100.0 \\
+2021 & 121.1 & 111.0 to 132.2 & 113.5 & 104.7 to 123.1 & 93.7 & 83.2 to 105.6 \\
+2022 & 127.3 & 116.5 to 139.2 & 121.7 & 112.6 to 131.6 & 95.6 & 85.0 to 107.5 \\
+2023 & 114.2 & 104.1 to 125.3 & 117.4 & 108.2 to 127.3 & 102.8 & 91.1 to 115.9 \\
+2024 & 104.3 & 94.7 to 114.8 & 108.7 & 100.4 to 117.8 & 104.3 & 92.6 to 117.4 \\
+2025 & 96.1 & 85.6 to 107.8 & 110.0 & 100.7 to 120.1 & 114.5 & 100.3 to 130.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{The 17 condition signals from listing text. The gap is measured within a model year; the price effect is the signal's coefficient in the hedonic model.}\label{tab:signals}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Share of listings (\%)} & \multicolumn{2}{c}{Manual minus automatic} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Signal & Automatics & Manuals & Points & 95\% interval & \shortstack[r]{Price\\effect (\%)} \\
+\midrule
+Extensive modifications & 4.1 & 9.1 & 2.2 & 1.1 to 3.4 & 10.9 \\
+Mostly unmodified & 22.9 & 18.4 & $-$6.0 & $-$7.9 to $-$4.1 & $-$6.6 \\
+Some modifications & 16.6 & 24.8 & 2.4 & 0.7 to 4.2 & $-$0.9 \\
+Unmodified & 21.7 & 12.4 & $-$8.6 & $-$10.4 to $-$6.8 & $-$7.0 \\
+One owner & 13.8 & 10.8 & $-$4.9 & $-$6.3 to $-$3.4 & 3.0 \\
+Two or more owners named & 2.9 & 2.2 & $-$1.2 & $-$1.9 to $-$0.4 & 0.4 \\
+Long-term owner & 1.3 & 1.5 & $-$1.0 & $-$1.5 to $-$0.5 & 1.1 \\
+Dry-climate car & 30.6 & 22.1 & $-$12.6 & $-$14.7 to $-$10.4 & $-$2.3 \\
+Import & 4.4 & 6.6 & 0.4 & $-$0.4 to 1.1 & $-$0.2 \\
+Clean history report & 1.2 & 0.8 & $-$1.3 & $-$1.8 to $-$0.8 & $-$9.5 \\
+Service records & 1.0 & 1.1 & $-$0.2 & $-$0.7 to 0.3 & 1.7 \\
+Recent service & 2.6 & 1.7 & $-$0.7 & $-$1.3 to $-$0.1 & $-$1.5 \\
+Major repair or rebuild & 0.7 & 2.7 & 0.7 & $-$0.1 to 1.5 & 1.4 \\
+Highly equipped & 9.3 & 1.5 & $-$2.5 & $-$3.4 to $-$1.6 & 3.8 \\
+Option package named & 20.4 & 13.7 & $-$4.4 & $-$6.1 to $-$2.6 & $-$2.0 \\
+Rarity claim & 4.8 & 3.8 & $-$2.1 & $-$3.1 to $-$1.1 & 11.6 \\
+Reviewed on video & 0.6 & 0.8 & 0.5 & 0.2 to 0.8 & 26.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Manual premium by model: the 27 models with at least 25 sales of each gearbox}\label{tab:models}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Manuals & Automatics & \shortstack[r]{Model\\years} & \shortstack[r]{Unshrunk\\premium (\%)} & \shortstack[r]{Shrunk premium,\\\% (95\% interval)} \\
+\midrule
+BMW M5 & 43 & 45 & 4 & 45.2 & 36.7 (25.8 to 48.5) \\
+Porsche Cayenne & 46 & 218 & 8 & 43.7 & 33.0 (20.8 to 46.4) \\
+BMW 5 Series & 193 & 209 & 28 & 34.1 & 30.7 (22.3 to 39.7) \\
+Mazda MX-5 Miata & 404 & 28 & 20 & 27.0 & 24.1 (14.7 to 34.3) \\
+BMW 3 Series & 608 & 496 & 32 & 24.4 & 23.9 (19.5 to 28.5) \\
+BMW Z4 & 103 & 35 & 11 & 29.7 & 23.6 (11.4 to 37.1) \\
+Chevrolet Corvette & 229 & 134 & 32 & 24.4 & 23.3 (16.6 to 30.4) \\
+BMW 1 Series & 120 & 56 & 6 & 24.4 & 22.4 (13.6 to 31.9) \\
+Audi S4 & 155 & 89 & 16 & 21.5 & 20.4 (12.7 to 28.7) \\
+BMW 6 Series & 25 & 36 & 11 & 24.3 & 20.3 (8.2 to 33.8) \\
+Nissan Z & 87 & 29 & 16 & 23.1 & 20.2 (9.0 to 32.5) \\
+BMW M3 & 397 & 223 & 21 & 18.6 & 18.4 (13.6 to 23.4) \\
+Audi A4 & 37 & 53 & 15 & 19.9 & 18.2 (7.2 to 30.3) \\
+Porsche Cayman & 189 & 67 & 15 & 15.7 & 15.6 (9.5 to 22.1) \\
+Ford Mustang & 281 & 71 & 26 & 14.6 & 14.8 (6.6 to 23.6) \\
+Chevrolet Camaro & 79 & 43 & 22 & 14.2 & 14.5 (6.1 to 23.5) \\
+Toyota Land Cruiser & 36 & 171 & 12 & 13.2 & 14.1 (2.8 to 26.6) \\
+Porsche 911 & 457 & 264 & 30 & 12.5 & 12.8 (7.5 to 18.3) \\
+BMW 2 Series & 52 & 35 & 7 & 10.7 & 11.5 (4.2 to 19.3) \\
+Porsche Boxster & 238 & 66 & 21 & 10.3 & 10.8 (5.3 to 16.5) \\
+BMW X5 & 25 & 51 & 5 & 3.5 & 9.5 ($-$2.5 to 23.0) \\
+Toyota Tacoma & 38 & 47 & 17 & 7.5 & 9.5 (0.8 to 18.9) \\
+Dodge Challenger & 30 & 40 & 13 & 3.2 & 7.8 ($-$2.6 to 19.3) \\
+BMW M4 & 25 & 62 & 6 & 5.3 & 6.4 (0.7 to 12.3) \\
+Volkswagen Golf & 124 & 98 & 24 & 4.8 & 5.7 (0.9 to 10.7) \\
+BMW M2 & 75 & 47 & 7 & 2.5 & 3.3 ($-$0.9 to 7.7) \\
+Jeep Wrangler & 106 & 138 & 23 & $-$0.3 & 2.7 ($-$4.5 to 10.5) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
