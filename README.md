@@ -2,7 +2,7 @@
 
 Mohamed Jahouh. Working paper, December 2026.
 
-**Paper:** [paper.tex](paper.tex) (LaTeX source)
+**Paper:** [paper.pdf](paper.pdf) (14 pages). LaTeX source: [paper.tex](paper.tex)
 
 ## Abstract
 
